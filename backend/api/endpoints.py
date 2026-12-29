@@ -149,9 +149,9 @@ def _fetch_prepost_data(symbol: str) -> dict:
 
         market_state = info.get("marketState", "CLOSED")
 
-        # PREPRE = Yahoo Finance's legacy label for overnight (8 PM–4 AM ET, Blue Ocean ATS).
-        # In practice Yahoo Finance often returns "CLOSED" during overnight — handle both.
-        if market_state in ("PREPRE", "CLOSED"):
+        # Yahoo has no overnight state (8 PM–4 AM ET, Blue Ocean ATS): it reports POSTPOST in
+        # the evening, PREPRE before pre-market, or CLOSED. All three may be overnight.
+        if market_state in ("POSTPOST", "PREPRE", "CLOSED"):
             overnight = get_overnight_price(symbol)
             if overnight:
                 result["market_state"] = "OVERNIGHT"

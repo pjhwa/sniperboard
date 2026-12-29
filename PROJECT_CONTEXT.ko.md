@@ -127,7 +127,7 @@ sniperboard/
 | `GET /distribution-days` | — | SPY·QQQ DD count/level/dates |
 | `GET /sentiment` | — | 소셜 심리 JSON (GitHub raw 30분 캐시) + `meta: {fetched_at, age_minutes, source}` |
 | `GET /sentiment/history` | `symbol`(required), `days`(1-30, 기본 7) | N일치 pre_open/post_close 심리 포인트 배열. `symbol="MARKET"` 지원. 5분 TTL 캐시. |
-| `GET /prepost` | `symbol` | 프리/애프터마켓 가격·변화율·market_state (PRE/POST/REGULAR/CLOSED/OVERNIGHT). ticker.info 우선, PREPRE→OVERNIGHT 변환 + overnight_service WebSocket 캐시. |
+| `GET /prepost` | `symbol` | 프리/애프터마켓 가격·변화율·market_state (PRE/POST/REGULAR/CLOSED/OVERNIGHT). ticker.info 우선, POSTPOST·PREPRE·CLOSED→OVERNIGHT 변환 + overnight_service WebSocket 캐시. |
 | `GET /brief` | — | AI Daily Brief JSON (GitHub raw 30분 캐시) + `meta: {fetched_at, age_minutes, source}` |
 | `GET /earnings` | — | Earnings Intelligence JSON (GitHub raw 60분 캐시) + `meta: {fetched_at, age_minutes, source}` |
 | `GET /macro/insight` | — | 6그룹 신호등(signal/direction) + AI 해석 텍스트(text/text_en/text_ko) + 종합 판정(judgment) + ai_meta(age_minutes). 규칙 기반 실시간 + GitHub 캐시 AI 오버레이. |

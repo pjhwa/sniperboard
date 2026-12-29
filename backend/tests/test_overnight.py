@@ -52,3 +52,19 @@ def test_old_session_price_is_not_served():
 @pytest.mark.parametrize("day,hour,is_open", [(27, 0, False), (28, 0, False), (28, 1, True), (26, 2, False), (25, 2, True)])
 def test_weekend(day, hour, is_open):
     assert (o._session_start(datetime(2026, 12, day, hour, 30, tzinfo=timezone.utc)) is not None) is is_open
+
+
+@pytest.mark.parametrize("state", ["POSTPOST", "PREPRE", "CLOSED"])
+def test_endpoint_serves_overnight_for_every_closed_label(state):
+    """야후는 주간거래 시간에 POSTPOST, PREPRE, CLOSED 가운데 하나를 보낸다."""
+    from unittest.mock import MagicMock, patch
+    from api.endpoints import _fetch_prepost_data
+
+    ticker = MagicMock(info={"marketState": state, "regularMarketPrice": 385.83, "postMarketPrice": 385.19})
+    with patch("api.endpoints.yf.Ticker", return_value=ticker):
+        with patch("api.endpoints.get_overnight_price", return_value={"price": 386.28, "change_pct": 0.1}):
+            r = _fetch_prepost_data("TSLA")
+        with patch("api.endpoints.get_overnight_price", return_value=None):
+            empty = _fetch_prepost_data("TSLA")
+    assert (r["market_state"], r["overnight_price"], r["regular_close"]) == ("OVERNIGHT", 386.28, 385.83)
+    assert (empty["market_state"], empty["overnight_price"]) == ("CLOSED", None)

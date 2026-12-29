@@ -155,7 +155,7 @@ Base URL: `http://<host>:4000/api` (via Next.js proxy) or `http://<host>:5001/ap
 | `GET /distribution-days` | — | SPY·QQQ DD count/level/dates |
 | `GET /sentiment` | — | Social sentiment JSON (GitHub raw 30-min cache) + `meta`. P2+: market/symbol `top_news.source_urls` + `source_resolved` (X handles → x.com; outlet search links). |
 | `GET /sentiment/history` | `symbol` (required), `days` (1-30, default 7) | N-day pre_open/post_close sentiment point array. Supports `symbol="MARKET"`. 5-min TTL cache. |
-| `GET /prepost` | `symbol` | Pre/after-market price · change% · market_state (PRE/POST/REGULAR/CLOSED/OVERNIGHT). ticker.info first, PREPRE or CLOSED→OVERNIGHT conversion when WebSocket cache populated. regular_close always uses regularMarketPrice (not regularMarketPreviousClose) for non-REGULAR states. |
+| `GET /prepost` | `symbol` | Pre/after-market price · change% · market_state (PRE/POST/REGULAR/CLOSED/OVERNIGHT). ticker.info first, POSTPOST, PREPRE or CLOSED→OVERNIGHT conversion when WebSocket cache populated. regular_close always uses regularMarketPrice (not regularMarketPreviousClose) for non-REGULAR states. |
 | `GET /brief` | — | AI Daily Brief JSON (GitHub raw 30-min cache) + `meta: {fetched_at, age_minutes, source}` |
 | `GET /earnings` | — | Earnings Intelligence JSON (GitHub raw 60-min cache) + `meta: {fetched_at, age_minutes, source}` |
 | `GET /macro/insight` | — | 6 group traffic lights (signal/direction) + AI interpretation text (text/text_en/text_ko) + overall judgment + summary/summary_en/summary_ko + bullets/bullets_en/bullets_ko + ai_meta (age_minutes). Rule-based real-time + GitHub-cached AI overlay. |
