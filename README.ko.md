@@ -416,7 +416,7 @@ Mac Mini cron이 하루 2회 외부 데이터를 생성해 GitHub에 푸시하�
 | `GET /watchlist` | 워치리스트 Stage2 점수 내림차순 + Conviction Score |
 | `GET /regime` | Risk Regime 5요소 종합 점수 |
 | `GET /distribution-days` | SPY·QQQ Distribution Day 카운트 |
-| `GET /prepost?symbol=` | 프리/애프터마켓 가격·변화율·market_state |
+| `GET /prepost?symbol=` | 프리/애프터마켓·주간거래 가격·변화율·market_state (주간거래는 이번 세션에 받은 가격만) |
 | `GET /sentiment` | 소셜 심리 데이터 + `meta` |
 | `GET /sentiment/history?symbol=&days=` | N일치 심리 포인트 배열 (days: 1~30, 5분 TTL) |
 | `GET /brief` | AI Daily Brief + `meta` |

@@ -1,7 +1,8 @@
 """
 Yahoo Finance WebSocket을 통해 Blue Ocean ATS overnight 가격을 실시간 수신.
 
-세션: 8 PM ~ 4 AM ET (일~목). marketHours field == 8.
+세션: 8 PM ~ 4 AM ET (일~목). PricingData의 7번(market_hours)이 4일 때만 overnight.
+6번은 quote_type(8=주식, 20=ETF)이라 세션 구분에 쓰면 안 된다.
 WebSocket: wss://streamer.finance.yahoo.com/  (base64 Protobuf)
 """
 
@@ -10,21 +11,55 @@ import base64
 import json
 import logging
 import struct
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional
+from zoneinfo import ZoneInfo
 
 logger = logging.getLogger(__name__)
 
 WS_URL = "wss://streamer.finance.yahoo.com/"
 RECONNECT_DELAY = 5  # seconds
+SILENCE_LIMIT = 900  # 이 시간(초) 동안 아무 신호가 없으면 다시 연결
+MARKET_HOURS_OVERNIGHT = 4
+_ET = ZoneInfo("America/New_York")
 
 # in-memory cache: symbol -> {price, change_pct, updated_at}
 _cache: Dict[str, dict] = {}
 
 
-def get_overnight_price(symbol: str) -> Optional[dict]:
-    """캐시에서 overnight 가격 조회. 없으면 None."""
-    return _cache.get(symbol.upper())
+def _session_start(now: datetime) -> Optional[datetime]:
+    """지금이 overnight 세션(일~목 20:00 ~ 다음 날 04:00 ET) 안이면 시작 시각, 아니면 None."""
+    et = now.astimezone(_ET)
+    if et.hour >= 20:
+        day = et.date()
+    elif et.hour < 4:
+        day = et.date() - timedelta(days=1)
+    else:
+        return None
+    if day.weekday() in (4, 5):  # 금, 토 저녁에는 열리지 않음
+        return None
+    return datetime(day.year, day.month, day.day, 20, tzinfo=_ET)
+
+
+def get_overnight_price(symbol: str, now: Optional[datetime] = None) -> Optional[dict]:
+    """이번 overnight 세션에 받은 가격. 세션이 아니거나 이번 세션에 받은 것이 없으면 None."""
+    item = _cache.get(symbol.upper())
+    start = _session_start(now or datetime.now(timezone.utc))
+    if not item or not start or datetime.fromisoformat(item["updated_at"]) < start:
+        return None
+    return item
+
+
+def _handle_message(message, now: Optional[datetime] = None) -> None:
+    """메시지 하나를 읽어 overnight 가격이면 캐시에 둔다."""
+    fields = _parse_protobuf(base64.b64decode(message))
+    symbol, price = fields.get(1, ""), fields.get(2, 0.0)
+    if symbol and price and fields.get(7, 0) == MARKET_HOURS_OVERNIGHT:
+        _cache[symbol.upper()] = {
+            "price": round(float(price), 4),
+            "change_pct": round(float(fields.get(8, 0.0)), 3),
+            "updated_at": (now or datetime.now(timezone.utc)).isoformat(),
+        }
 
 
 def _parse_protobuf(data: bytes) -> dict:
@@ -89,22 +124,14 @@ async def _run_websocket(symbols: List[str]) -> None:
             async with websockets.connect(WS_URL) as ws:
                 await ws.send(json.dumps({"subscribe": symbols}))
                 logger.info(f"overnight WebSocket 연결됨, 구독: {symbols}")
-                async for message in ws:
+                while True:
+                    message = await asyncio.wait_for(ws.recv(), SILENCE_LIMIT)
                     try:
-                        raw = base64.b64decode(message)
-                        fields = _parse_protobuf(raw)
-                        symbol: str = fields.get(1, "")
-                        price: float = fields.get(2, 0.0)
-                        market_hours: int = fields.get(6, 0)
-                        change_pct: float = fields.get(12, 0.0)
-                        if symbol and price and market_hours == 8:
-                            _cache[symbol.upper()] = {
-                                "price": round(float(price), 4),
-                                "change_pct": round(float(change_pct), 3),
-                                "updated_at": datetime.now(timezone.utc).isoformat(),
-                            }
+                        _handle_message(message)
                     except Exception as e:
                         logger.debug(f"overnight msg parse error: {e}")
+        except asyncio.TimeoutError:
+            logger.info(f"overnight 신호가 {SILENCE_LIMIT}초 동안 없어 다시 연결")
         except Exception as e:
             logger.warning(f"overnight WebSocket 끊김: {e} — {RECONNECT_DELAY}초 후 재연결")
         await asyncio.sleep(RECONNECT_DELAY)

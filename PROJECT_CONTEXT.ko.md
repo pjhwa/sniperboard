@@ -1,6 +1,6 @@
 > English docs: [PROJECT_CONTEXT.md](./PROJECT_CONTEXT.md)
 
-# SniperBoard — Project Context (UPDATED 2026-09-06 S1–S4 터미널 오버레이)
+# SniperBoard — Project Context (UPDATED 2026-12-29 주간거래 구분값 수정; 2026-09-06 S1–S4 터미널 오버레이)
 
 ## 0. 이 문서의 목적
 
@@ -42,7 +42,7 @@ sniperboard/
 │   │   ├── data_service.py       # YFinanceDataService 구현체 + 모듈 레벨 헬퍼 함수
 │   │   ├── brief_service.py      # GitHub raw fetch + 30분 인메모리 캐시 (BRIEF_DATA_URL)
 │   │   ├── earnings_service.py   # GitHub raw fetch + 60분 인메모리 캐시 (EARNINGS_DATA_URL)
-│   │   └── overnight_service.py  # Yahoo Finance WebSocket → Blue Ocean ATS overnight 가격 실시간 수신. asyncio 백그라운드 루프 + 자동 재연결. Protobuf base64 파싱(field2=price, field6=session(8=overnight), field12=chg_pct). FastAPI lifespan에서 start_overnight_service() 호출.
+│   │   └── overnight_service.py  # Yahoo Finance WebSocket → Blue Ocean ATS overnight 가격 실시간 수신. asyncio 백그라운드 루프 + 자동 재연결. Protobuf base64 파싱(field2=price, field7=market_hours(4=overnight), field8=chg_pct. field6은 상품 종류). 이번 세션에 받은 가격만 내보내고, 15분 동안 신호가 없으면 재연결. FastAPI lifespan에서 start_overnight_service() 호출.
 │   │   └── macro_insight_service.py  # GitHub raw fetch + 30분 인메모리 캐시 (MACRO_INSIGHT_URL). fetch_macro_insight() → Optional[dict] (전체 AI JSON). get_ai_meta(raw) → {generated_at,age_minutes}. URL 미설정 시 None 반환(graceful). (2026-05-30)
 │   │   └── morning_briefing_service.py  # GitHub raw fetch + 10분 인메모리 캐시 (MORNING_BRIEFING_URL). fetch_morning_briefing() → {available, data}. KST 07:30 하루 1회 생성.
 │   └── tests/

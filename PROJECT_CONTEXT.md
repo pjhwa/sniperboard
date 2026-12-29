@@ -1,6 +1,6 @@
 > 한국어 문서: [PROJECT_CONTEXT.ko.md](./PROJECT_CONTEXT.ko.md)
 
-# SniperBoard — Project Context (UPDATED 2026-09-06 S1–S4 terminal overlays)
+# SniperBoard — Project Context (UPDATED 2026-12-29 overnight session field; 2026-09-06 S1–S4 terminal overlays)
 
 ## 0. Purpose of This Document
 
@@ -51,7 +51,7 @@ sniperboard/
 │   │   ├── brief_service.py      # GitHub raw fetch + 30-min in-memory cache (BRIEF_DATA_URL)
 │   │   ├── earnings_service.py   # GitHub raw fetch + 5-min raw cache (EARNINGS_DATA_URL). P0-6: sanitize revenue_estimate_b — drop |v|>300. P0-consistency: every serve recomputes days_until (ET) for tier/sort only; AI free text rewritten to absolute YYYY-MM-DD (no "N일 후"/"in N days" in user-facing copy).
 │   │   ├── prediction_service.py # P0-4: GitHub raw prediction/latest.json (Kalshi FOMC odds — market-sentiment-data's actual source; several schema fields below like `url`/`event_title`/`volume_usd` are Polymarket-shaped leftovers that Kalshi data never populates). usage=reference_only — never feeds Conviction. 5-min cache.
-│   │   └── overnight_service.py  # Yahoo Finance WebSocket → Blue Ocean ATS overnight price stream. Runs in a dedicated daemon thread (asyncio.run in thread) — NOT in uvicorn's event loop, to avoid handshake timeouts caused by blocking yfinance I/O. Protobuf base64 parsing (field1=symbol, field2=price/float32, field6=session_hours/varint:8=overnight, field12=chg_pct). start_overnight_service() called in FastAPI lifespan; spawns threading.Thread(daemon=True).
+│   │   └── overnight_service.py  # Yahoo Finance WebSocket → Blue Ocean ATS overnight price stream. Runs in a dedicated daemon thread (asyncio.run in thread) — NOT in uvicorn's event loop, to avoid handshake timeouts caused by blocking yfinance I/O. Protobuf base64 parsing (field1=symbol, field2=price/float32, field7=market_hours/varint:4=overnight, field8=chg_pct; field6 is quote_type, not the session). Prices are served only during the overnight session in which they arrived; reconnects after 15 min of silence. start_overnight_service() called in FastAPI lifespan; spawns threading.Thread(daemon=True).
 │   │   └── cap_leaderboard_service.py # companiesmarketcap.com 글로벌 랭킹 스크래핑 → yfinance 1y 히스토리로 spark·52W·market_structure 보완. 1h 인메모리 캐시 + stale fallback. fetch_leaderboard() → TOP 15 dict.
 │   │   └── macro_insight_service.py  # GitHub raw fetch + 30-min in-memory cache (MACRO_INSIGHT_URL). fetch_macro_insight() → Optional[dict]. get_ai_meta(raw) → {generated_at,age_minutes}. Returns None gracefully if URL not set.
 │   │   └── morning_briefing_service.py  # GitHub raw fetch + 10-min raw cache (MORNING_BRIEFING_URL). On every serve: sanitize_briefing_payload + B1/B2 integrity verify (integrity_passed / issue codes incl. B2-false-catalyst) + P2+ enrich_briefing_citations (source_urls on global issues).

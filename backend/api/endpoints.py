@@ -160,8 +160,7 @@ def _fetch_prepost_data(symbol: str) -> dict:
                 # regularMarketPrice during PREPRE/CLOSED = last regular session close
                 regular_close = info.get("regularMarketPrice")
                 result["regular_close"] = regular_close
-                # Recalculate change% vs last regular close (WebSocket field 12 uses a
-                # different reference — previous-previous close — so it's unreliable here)
+                # Recalculate change% vs last regular close so both numbers share one base
                 if regular_close:
                     result["overnight_change_pct"] = round(
                         (ovn_price - float(regular_close)) / float(regular_close) * 100, 3

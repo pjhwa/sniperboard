@@ -514,7 +514,7 @@ Base URL: `http://localhost:4000/api` (via Next.js proxy) or `http://localhost:5
 | `GET /watchlist` | Watchlist Stage2 scores descending + Conviction Score |
 | `GET /regime` | Risk Regime 5-factor composite score |
 | `GET /distribution-days` | SPY·QQQ Distribution Day count |
-| `GET /prepost?symbol=` | Pre/after-market price · change % · market_state |
+| `GET /prepost?symbol=` | Pre/after-market and overnight price · change % · market_state (overnight only from the current session) |
 | `GET /sentiment` | Social sentiment data + `meta` |
 | `GET /sentiment/history?symbol=&days=` | N-day sentiment points array (days: 1~30, 5-min TTL) |
 | `GET /brief` | AI Daily Brief + `meta` |
